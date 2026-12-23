@@ -24,6 +24,8 @@ const ASSET_LICENSES = {
   '.svg': ['original', 'CC0-1.0'],
 };
 const ASSET_DIRS = ['public/', 'src/assets/', 'assets/'];
+/** Screenshots of the game for the README. They are never part of the game, which draws everything by code. */
+const SCREENSHOT = /^docs\/images\/[\w-]+\.webp$/;
 
 const TERMS_FILE = 'scripts/clean-room-terms.json';
 const LOCAL_TERMS_FILE = 'clean-room.local.json';
@@ -67,7 +69,7 @@ function listFiles() {
 }
 
 function isAssetPath(file) {
-  return ASSET_DIRS.some((dir) => file.startsWith(dir)) || extname(file) in ASSET_LICENSES;
+  return ASSET_DIRS.some((dir) => file.startsWith(dir)) || extname(file) in ASSET_LICENSES || SCREENSHOT.test(file);
 }
 
 /** Pure rule engine, so it can be self-tested on synthetic files. */
@@ -81,7 +83,7 @@ export function checkFiles(files, read, terms, provenance) {
     const isText = TEXT_EXTENSIONS.has(ext) || TEXT_NAMES.has(base);
 
     if (isAssetPath(file)) {
-      const allowed = ASSET_LICENSES[ext];
+      const allowed = SCREENSHOT.test(file) ? ['original'] : ASSET_LICENSES[ext];
       if (!allowed) {
         problems.push(`${file}: asset type ${ext || '(none)'} is not allowed (code-generated art and sound only)`);
       } else {
@@ -135,6 +137,8 @@ function selfTest(terms) {
     'src/b.ts': 'const x = "gta";',
     'docs/c.md': 'See C:\\Users\\someone\\x and me@mail.net',
     'public/logo.png': '',
+    'public/shot.webp': '',
+    'docs/images/shot.webp': '',
     'public/font.woff2': '',
     'src/d.ts': 'const icon = "\u{1F3C1}";',
   };
@@ -149,6 +153,8 @@ function selfTest(terms) {
   expect('drive path');
   expect('email address');
   expect('public/logo.png: asset type .png');
+  expect('public/shot.webp: asset type .webp');
+  expect('docs/images/shot.webp: asset missing from');
   expect('license MIT not allowed');
   expect('src/d.ts: emoji');
   if (problems.some((p) => p.startsWith('src/b.ts'))) throw new Error('self-test: lower-case "gta" must not match a case-sensitive term');
